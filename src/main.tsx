@@ -7,5 +7,6 @@ import '@ionic/react/css/typography.css';
 import '@ionic/react/css/padding.css';
 import '@ionic/react/css/palettes/dark.system.css';
 import App from './App';
+import { ErrorBoundary } from './Loader';
 setupIonicReact();
-createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<ErrorBoundary><App /></ErrorBoundary>);

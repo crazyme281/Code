@@ -1,6 +1,7 @@
 import { useContext, useState } from 'react';
 import { IonInput, IonButton, IonItem, IonLabel, IonRadio, IonRadioGroup, IonSelect, IonSelectOption } from '@ionic/react';
 import { db, Page, useLoad } from './lib';
+import { Admins } from './Admins';
 import { Auth, isAdmin } from './lib';
 import { Labs } from './Labs';
 import { Video, CourseWork } from './Work';
@@ -68,9 +69,10 @@ export function Admin() {
     const { error } = await db.rpc('admin_set_role', { p_user: id, p_role: role });
     setMsg(error?.message ?? 'Saved'); users.load(); logs.load();
   };
-  if (!isAdmin(mine)) return <Page title="Admin"><p>Admins only.</p></Page>;
-  return <Page title="Admin" error={users.error || logs.error}>
-    <p>{mine === 'super_admin' ? 'To create an admin, have the person register, then set their role here.' : 'Only the super admin can create or remove admins.'}</p>
+  if (!isAdmin(mine)) return <Page title="Admin" loading={!mine}><p>Admins only.</p></Page>;
+  return <Page title="Admin" error={users.error || logs.error} loading={!users.data && !users.error}>
+    {mine === 'super_admin' && <Admins />}
+    <p>{mine === 'super_admin' ? 'Create administrators above, or change the role of a registered user below.' : 'Only the super admin can create or remove admins.'}</p>
     <p role="status">{msg}</p>
     {users.data?.length === 0 && <p>Admins only.</p>}
     {users.data?.map(u => <IonItem key={u.id}>

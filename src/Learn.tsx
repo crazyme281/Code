@@ -16,7 +16,7 @@ export function Catalogue() {
   const [level, setLevel] = useState(0);
   const shown = data?.filter(c => (!level || c.level === level) && `${c.title} ${c.description}`.toLowerCase().includes(q.toLowerCase()));
   return (
-    <Page title="Home" error={error}>
+    <Page title="Home" error={error} loading={!data && !error}>
       <IonSearchbar placeholder="Search courses" value={q} onIonInput={e => setQ(e.detail.value ?? '')} />
       <div className="chips">{[0, 1, 2, 3, 4, 5].map(n => <button key={n} className={n === level ? 'on' : ''} onClick={() => setLevel(n)}>{n ? `Level ${n}` : 'All'}</button>)}</div>
       <div className="grid">{shown?.map(c => <Card key={c.id} to={`/course/${c.id}`} title={c.title} level={c.level} sub={c.description} />)}</div>
@@ -36,7 +36,7 @@ export function Course({ id, signedIn }: { id: string; signedIn: boolean }) {
     setErr(error?.message ?? ''); load();
   };
   return (
-    <Page title={data?.title ?? 'Course'} error={error || err}>
+    <Page title={data?.title ?? 'Course'} error={error || err} loading={!data && !error}>
       <p>{data?.description}</p>
       {!signedIn ? <IonButton routerLink="/account">Log in to enrol</IonButton>
         : <IonButton onClick={enrol}>Enrol</IonButton>}
@@ -72,7 +72,7 @@ export function Lesson({ id }: { id: string }) {
   const next = useLoad<any[]>(() => courseId ? db.from('modules').select('position,lessons(id,title,position,estimated_minutes)').eq('course_id', courseId).order('position') : Promise.resolve({ data: [], error: null }), [courseId]);
   const playlist = next.data?.flatMap(m => [...m.lessons].sort((a: any, b: any) => a.position - b.position)) ?? [];
   return (
-    <Page title={l?.title ?? 'Lesson'} error={lesson.error || quiz.error}>
+    <Page title={l?.title ?? 'Lesson'} loading={!l && !lesson.error} error={lesson.error || quiz.error}>
       <div className="watch"><div>
       {l?.video_url?.startsWith('https://') ? <video controls src={l.video_url} style={{ width: '100%', borderRadius: 12 }} /> : <div className="thumb">▶</div>}
       <p style={{ whiteSpace: 'pre-wrap' }}>{l?.content}</p>
@@ -107,7 +107,7 @@ export function Dashboard() {
   const ids = new Set(done.data?.map(d => d.lesson_id));
   const reload = () => { courses.load(); done.load(); tries.load(); };
   return (
-    <Page title="Dashboard" error={courses.error || done.error || tries.error}>
+    <Page title="Dashboard" loading={!courses.data && !courses.error} error={courses.error || done.error || tries.error}>
       <IonButton fill="outline" onClick={reload}>Refresh</IonButton>
       <h3>Continue learning</h3>
       {courses.data?.length === 0 && <p>You have not enrolled yet. Pick a course on Home.</p>}

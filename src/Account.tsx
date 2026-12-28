@@ -1,8 +1,15 @@
 import { useState } from 'react';
 import { IonInput, IonButton, IonSpinner } from '@ionic/react';
 import type { Session } from '@supabase/supabase-js';
-import { db, Page } from './lib';
+import { db, Page, useLoad } from './lib';
+import { Register } from './Register';
 import { Mfa } from './Work';
+
+function MyDetails({ id }: { id: string }) {
+  const { data } = useLoad<any>(() => db.from('user_details').select('personal,organization,experience').eq('user_id', id).maybeSingle(), [id]);
+  if (!data) return null;
+  return <div className="panel"><h3>Your details</h3>{Object.entries({ ...data.personal, ...data.organization, ...data.experience }).filter(([, x]) => x !== '').map(([k, x]) => <div key={k}><b>{k.replace(/_/g, ' ')}:</b> {String(x)}</div>)}</div>;
+}
 
 export default function Account({ session, recovery }: { session: Session | null; recovery: boolean }) {
   const [f, set] = useState({ name: '', email: '', password: '' });
@@ -23,7 +30,7 @@ export default function Account({ session, recovery }: { session: Session | null
   const newPassword = () => password.length < 8 ? setMsg('Use at least 8 characters') : run(db.auth.updateUser({ password }), 'Password updated');
   const redirect = `${location.origin}/account`;
   const submit = () => {
-    if (!email || !password || (mode === 'up' && !name)) return setMsg('Fill in all the fields');
+    if (!email || !password || (!name && mode === 'up')) return setMsg('Fill in all the fields');
     if (mode === 'in') return run(db.auth.signInWithPassword({ email, password }), 'Signed in');
     if (password.length < 8) return setMsg('Use at least 8 characters');
     run(db.auth.signUp({ email, password, options: { data: { name }, emailRedirectTo: redirect } }), 'Check your email to verify your account');
@@ -34,6 +41,7 @@ export default function Account({ session, recovery }: { session: Session | null
     <Page title="Your account">
       <div className="channel"><div className="avatar">{session.user.email?.[0].toUpperCase()}</div>
         <div><b>{session.user.user_metadata?.name}</b><div>{session.user.email}</div></div></div>
+      <MyDetails id={session.user.id} />
       <div className="panel"><h3>Change password</h3><div className="form">{field('password', 'New password', 'password')}{toggle}</div>
         <IonButton onClick={newPassword}>Update password</IonButton></div>
       <div className="panel"><Mfa /></div>
@@ -50,9 +58,9 @@ export default function Account({ session, recovery }: { session: Session | null
           {recovery ? <h2>Choose a new password</h2> : <>
             <h2>{mode === 'in' ? 'Welcome back' : 'Create your account'}</h2>
             <div className="chips">{(['in', 'up'] as const).map(m => <button key={m} className={mode === m ? 'on' : ''} onClick={() => { setMode(m); setMsg(''); }}>{m === 'in' ? 'Sign in' : 'Register'}</button>)}</div>
-            {mode === 'up' && field('name', 'Full name', 'text')}
-            {field('email', 'Email', 'email')}
+            {mode === 'in' && field('email', 'Email', 'email')}
           </>}
+          {!recovery && mode === 'up' ? <Register /> : <>
           {field('password', recovery ? 'New password' : 'Password', 'password')}
           {toggle}
           <p role="status">{msg}</p>
@@ -60,6 +68,7 @@ export default function Account({ session, recovery }: { session: Session | null
             {busy ? <IonSpinner /> : recovery ? 'Save password' : mode === 'in' ? 'Sign in' : 'Create account'}</IonButton>
           {!recovery && mode === 'in' && <IonButton expand="block" fill="clear"
             onClick={() => email ? run(db.auth.resetPasswordForEmail(email, { redirectTo: redirect }), 'Reset link sent') : setMsg('Enter your email first')}>Forgot password?</IonButton>}
+          </>}
         </div>
       </div>
     </Page>

@@ -16,7 +16,7 @@ export default function Teach() {
   const [q, setQ] = useState('');
   const [show, setShow] = useState('All');
   const [edit, setEdit] = useState<any>(null);
-  if (!me.data || me.data.role === 'student') return <Page title="Teach" error={me.error}><p>Instructor access only.</p></Page>;
+  if (!me.data || me.data.role === 'student') return <Page title="Teach" error={me.error} loading={!me.data && !me.error}><p>Instructor access only.</p></Page>;
 
   const mine = tree.data?.filter(c => isAdmin(me.data.role) || c.author_id === me.data.id) ?? [];
   const modules = mine.flatMap(c => c.modules.map((m: any) => ({ id: m.id, title: `${c.title} / ${m.title}` })));
@@ -32,7 +32,7 @@ export default function Teach() {
     </IonSelect>);
 
   return (
-    <Page title="Studio" error={tree.error}>
+    <Page title="Studio" error={tree.error} loading={!tree.data && !tree.error}>
       <p role="status">{msg}</p>
       <div className="channel"><div className="avatar">S</div><div><b>Your studio</b><div>{mine.length} courses</div></div></div>
       <div className="studio">
